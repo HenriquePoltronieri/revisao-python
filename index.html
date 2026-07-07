@@ -1,0 +1,1189 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Quiz Python & Flask — Revisão Técnica</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #fdf6e3;
+    --card: #ffffff;
+    --card2: #f7f0dd;
+    --border: #e5dcc3;
+    --texto: #1a2b4a;
+    --dim: #5f6b7a;
+    --azulesc: #0f2a4a;
+    --verde: #2e7d32;
+    --verde-soft: rgba(46, 125, 50, 0.1);
+    --vermelho: #c62828;
+    --vermelho-soft: rgba(198, 40, 40, 0.08);
+    --dourado: #d4a017;
+    --dourado-soft: rgba(212, 160, 23, 0.12);
+    --codigo: #c2185b;
+    --roxo: #6a3fb5;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body {
+    background: var(--bg);
+    color: var(--texto);
+    font-family: 'JetBrains Mono', monospace;
+    min-height: 100vh;
+    display: flex;
+    justify-content: center;
+    padding: 32px 16px;
+  }
+  .app { width: 100%; max-width: 760px; }
+
+  /* faixa superior estilo slide */
+  .topbar {
+    height: 6px;
+    background: linear-gradient(90deg, var(--azulesc) 0%, var(--azulesc) 55%, var(--dourado) 100%);
+    border-radius: 99px;
+    margin-bottom: 18px;
+  }
+
+  .navbar {
+    display: flex; align-items: center; gap: 8px;
+    margin-bottom: 16px; min-height: 36px;
+  }
+  .nav-btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    background: var(--card); border: 1px solid var(--border);
+    color: var(--dim); font-family: inherit;
+    font-size: 0.72rem; font-weight: 600;
+    padding: 8px 13px; border-radius: 8px; cursor: pointer;
+    transition: color 0.15s, border-color 0.15s, transform 0.1s;
+  }
+  .nav-btn:hover:not(:disabled) { color: var(--texto); border-color: var(--dim); transform: translateY(-1px); }
+  .nav-btn:disabled { opacity: 0.4; cursor: default; }
+  .nav-btn.home:hover:not(:disabled) { color: var(--azulesc); border-color: var(--azulesc); }
+  .nav-spacer { flex: 1; }
+  .nav-modo {
+    font-size: 0.7rem; color: var(--dim);
+    background: var(--card); border: 1px solid var(--border);
+    padding: 6px 12px; border-radius: 99px;
+  }
+  .nav-modo b { color: var(--texto); }
+
+  .barra-wrap {
+    height: 4px; background: var(--border);
+    border-radius: 99px; overflow: hidden; margin-bottom: 20px;
+  }
+  .barra {
+    height: 100%; width: 0%;
+    background: linear-gradient(90deg, var(--dourado), #e8c14f);
+    border-radius: 99px;
+    transition: width 0.4s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .topo {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 0.75rem; color: var(--dim); margin-bottom: 10px;
+  }
+  .topo .placar { color: var(--verde); font-weight: 600; }
+
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    padding: 28px;
+    box-shadow: 0 2px 12px rgba(15, 42, 74, 0.04);
+    animation: entrar 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  @keyframes entrar {
+    from { opacity: 0; transform: translateY(10px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .hero h1 { font-size: 1.5rem; font-weight: 800; line-height: 1.3; color: var(--azulesc); }
+  .hero h1 span { color: var(--dourado); }
+  .hero .desc { color: var(--dim); font-size: 0.85rem; margin: 14px 0 20px; line-height: 1.6; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 26px; }
+  .chip {
+    font-size: 0.7rem; color: var(--dim);
+    background: var(--card2); border: 1px solid var(--border);
+    padding: 5px 10px; border-radius: 99px;
+  }
+
+  .modos { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; margin-bottom: 8px; }
+  @media (max-width: 560px) { .modos { grid-template-columns: 1fr; } }
+  .modo {
+    background: var(--card2); border: 1px solid var(--border);
+    border-radius: 12px; padding: 16px 14px; cursor: pointer;
+    font-family: inherit; color: var(--texto); text-align: left;
+    transition: border-color 0.15s, transform 0.1s;
+  }
+  .modo:hover { transform: translateY(-2px); }
+  .modo .m-icone { font-size: 1.2rem; display: block; margin-bottom: 8px; }
+  .modo .m-nome { font-weight: 800; font-size: 0.88rem; display: block; margin-bottom: 4px; }
+  .modo .m-desc { font-size: 0.67rem; color: var(--dim); line-height: 1.5; display: block; }
+  .modo.facil:hover     { border-color: var(--verde); }
+  .modo.facil .m-nome   { color: var(--verde); }
+  .modo.medio:hover     { border-color: var(--dourado); }
+  .modo.medio .m-nome   { color: #b8860b; }
+  .modo.dificil:hover   { border-color: var(--vermelho); }
+  .modo.dificil .m-nome { color: var(--vermelho); }
+  .modo.codigo:hover    { border-color: var(--azulesc); }
+  .modo.codigo .m-nome  { color: var(--azulesc); }
+  .modo.resumo:hover    { border-color: var(--roxo); }
+  .modo.resumo .m-nome  { color: var(--roxo); }
+
+  .tema {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 0.7rem; font-weight: 600;
+    color: var(--azulesc); background: var(--dourado-soft);
+    border: 1px solid rgba(212, 160, 23, 0.4);
+    padding: 4px 12px; border-radius: 99px; margin-bottom: 16px;
+  }
+  .pergunta { font-size: 0.95rem; line-height: 1.65; margin-bottom: 22px; }
+  .pergunta b { color: #b8860b; }
+  code {
+    background: var(--card2);
+    padding: 2px 6px; border-radius: 5px;
+    color: var(--codigo); font-size: 0.85em; font-family: inherit;
+  }
+  pre {
+    background: var(--azulesc);
+    border-radius: 8px; padding: 16px; margin: 14px 0 20px;
+    overflow-x: auto; font-size: 0.8rem; line-height: 1.65;
+    color: #e8eef5;
+  }
+  pre .kw { color: #ff9db8; }
+  pre .fn { color: #7db9ff; }
+  pre .str { color: #a5e8b0; }
+  pre .cm { color: #8fa3bd; font-style: italic; }
+  pre .num { color: #f5c563; }
+
+  .opcao {
+    display: flex; align-items: flex-start; gap: 12px;
+    width: 100%; text-align: left;
+    background: var(--card2); border: 1px solid var(--border);
+    color: var(--texto); font-family: inherit;
+    font-size: 0.83rem; line-height: 1.55;
+    padding: 13px 15px; border-radius: 10px; margin-bottom: 9px;
+    cursor: pointer;
+    transition: border-color 0.15s, transform 0.1s, background 0.15s;
+  }
+  .opcao .txt { display: block; min-height: 3.1em; }
+  .opcao:hover:not(:disabled) { border-color: var(--verde); transform: translateX(3px); }
+  .opcao:disabled { cursor: default; }
+  .letra {
+    flex-shrink: 0; width: 24px; height: 24px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem; font-weight: 800; color: var(--dim);
+    background: var(--card); border: 1px solid var(--border);
+    border-radius: 6px; margin-top: 1px; transition: all 0.15s;
+  }
+  .opcao:hover:not(:disabled) .letra { color: var(--verde); border-color: var(--verde); }
+  .opcao.correta { border-color: var(--verde); background: var(--verde-soft); }
+  .opcao.correta .letra { background: var(--verde); border-color: var(--verde); color: #fff; }
+  .opcao.errada { border-color: var(--vermelho); background: var(--vermelho-soft); }
+  .opcao.errada .letra { background: var(--vermelho); border-color: var(--vermelho); color: #fff; }
+  .opcao.apagada { opacity: 0.45; }
+
+  .explicacao {
+    display: none; margin-top: 18px; padding: 14px 16px;
+    background: var(--card2); border: 1px solid var(--border);
+    border-left: 3px solid var(--verde); border-radius: 8px;
+    font-size: 0.82rem; line-height: 1.6; color: var(--dim);
+    animation: entrar 0.3s ease;
+  }
+  .explicacao .tag { color: var(--verde); font-weight: 800; margin-right: 6px; }
+  .explicacao.err .tag { color: var(--vermelho); }
+  .explicacao.err { border-left-color: var(--vermelho); }
+
+  .botao {
+    display: none; margin-top: 20px;
+    background: var(--azulesc); color: #fff; border: none;
+    font-family: inherit; font-weight: 800; font-size: 0.85rem;
+    padding: 13px 28px; border-radius: 10px; cursor: pointer;
+    transition: transform 0.1s, filter 0.15s;
+  }
+  .botao:hover { filter: brightness(1.2); transform: translateY(-1px); }
+  .botao.mostrar { display: inline-block; animation: entrar 0.3s ease; }
+  .botao.secundario {
+    background: transparent; color: var(--dim);
+    border: 1px solid var(--border); margin-left: 8px;
+  }
+  .botao.secundario:hover { color: var(--texto); border-color: var(--dim); }
+  .dica-teclado { font-size: 0.68rem; color: #a99f85; margin-top: 14px; }
+
+  .resultado { text-align: center; }
+  .anel {
+    width: 140px; height: 140px; margin: 10px auto 18px;
+    border-radius: 50%; display: flex; flex-direction: column;
+    align-items: center; justify-content: center;
+    background:
+      radial-gradient(closest-side, var(--card) 82%, transparent 83%),
+      conic-gradient(var(--verde) calc(var(--pct) * 1%), var(--border) 0);
+  }
+  .anel .num { font-size: 1.8rem; font-weight: 800; color: var(--verde); }
+  .anel .sub { font-size: 0.7rem; color: var(--dim); }
+  .veredito { color: var(--texto); font-size: 0.95rem; margin-bottom: 4px; font-weight: 600; }
+  .veredito-sub { color: var(--dim); font-size: 0.8rem; margin-bottom: 24px; }
+
+  .revisao { text-align: left; margin-top: 8px; }
+  .revisao h3 {
+    font-size: 0.8rem; color: var(--vermelho);
+    margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.08em;
+  }
+  .rev-item {
+    background: var(--card2); border: 1px solid var(--border);
+    border-left: 3px solid var(--vermelho); border-radius: 8px;
+    padding: 13px 15px; margin-bottom: 9px;
+    font-size: 0.78rem; line-height: 1.6;
+  }
+  .rev-item .q { color: var(--texto); margin-bottom: 6px; }
+  .rev-item .r { color: var(--dim); }
+  .rev-item .r b { color: var(--verde); font-weight: 600; }
+
+  .resumo-topo { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; flex-wrap: wrap; }
+  .resumo-topo h2 { font-size: 1.15rem; font-weight: 800; color: var(--roxo); }
+  .resumo-tag {
+    font-size: 0.7rem; color: var(--dim);
+    background: var(--card2); border: 1px solid var(--border);
+    padding: 3px 10px; border-radius: 99px;
+  }
+  .resumo-corpo { font-size: 0.88rem; line-height: 1.75; color: var(--texto); }
+  .resumo-corpo p { margin-bottom: 14px; }
+  .resumo-corpo b { color: #b8860b; }
+  .resumo-corpo .destaque {
+    display: block; background: var(--azulesc);
+    border-radius: 6px; padding: 12px 14px; margin: 4px 0 16px;
+    font-size: 0.82rem; color: #e8eef5; line-height: 1.7;
+  }
+  .resumo-corpo .destaque code { background: rgba(255,255,255,0.12); color: #ff9db8; }
+  .resumo-lista { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 22px; }
+  .resumo-nav {
+    font-size: 0.72rem; color: var(--dim);
+    background: var(--card2); border: 1px solid var(--border);
+    padding: 7px 12px; border-radius: 8px; cursor: pointer;
+    font-family: inherit; transition: all 0.15s;
+  }
+  .resumo-nav:hover { color: var(--texto); border-color: var(--dim); }
+  .resumo-nav.ativo { color: var(--roxo); border-color: var(--roxo); }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="topbar"></div>
+  <div class="navbar" id="navbar"></div>
+  <div class="barra-wrap"><div class="barra" id="barra"></div></div>
+  <div class="topo">
+    <span id="contador"></span>
+    <span class="placar" id="placar"></span>
+  </div>
+  <div class="card" id="card"></div>
+</div>
+
+<script>
+  /* =========================== MODO FÁCIL =========================== */
+  const facil = [
+    {
+      tema: "Sintaxe Python",
+      pergunta: "Qual operador é usado para <b>comparar</b> se dois valores são iguais em Python?",
+      opcoes: [
+        "O operador <code>==</code> (dois sinais de igual), usado dentro de condições como <code>if __name__ == \"__main__\":</code> para verificar igualdade entre dois valores.",
+        "O operador <code>=</code> (um sinal de igual), que serve tanto para atribuir um valor a uma variável quanto para comparar dois valores dentro de uma condição.",
+        "O operador <code>=&gt;</code> (igual seguido de maior), que compara se o valor da esquerda é igual ou maior que o valor colocado do lado direito.",
+        "O operador <code>:=</code> (dois-pontos e igual), que é a única forma aceita pelo Python para testar a igualdade entre dois valores dentro de um <code>if</code>."
+      ],
+      correta: 0,
+      explicacao: "<code>==</code> compara; <code>=</code> atribui. Confundir os dois (ex.: <code>if __name__ = \"__main__\":</code>) é erro clássico de iniciante e nem compila."
+    },
+    {
+      tema: "Python · main",
+      pergunta: "Para que serve a linha <code>if __name__ == \"__main__\":</code>?",
+      opcoes: [
+        "Para executar um bloco de código apenas quando o arquivo é rodado diretamente, e não quando ele é importado como módulo por outro arquivo do projeto.",
+        "Para declarar a função principal do programa, que o Python obriga a existir em todo arquivo <code>.py</code> antes de qualquer outra linha de código ser executada.",
+        "Para importar automaticamente todos os módulos necessários do projeto, dispensando o uso de comandos <code>import</code> no topo do arquivo em execução.",
+        "Para definir o nome do aplicativo que aparecerá no navegador quando o servidor Flask for iniciado e a primeira rota da aplicação for acessada."
+      ],
+      correta: 0,
+      explicacao: "Esse bloco só roda quando o arquivo é o ponto de entrada (executado direto). Quando importado por outro, o <code>__name__</code> muda e o bloco é pulado."
+    },
+    {
+      tema: "MVC",
+      pergunta: "Na arquitetura MVC, qual é a responsabilidade da camada <b>Model</b>?",
+      opcoes: [
+        "Cuidar da lógica de dados e do banco de dados. O Model não sabe nada sobre a interface — ele só lida com como os dados são guardados e recuperados.",
+        "Montar a interface visual que o usuário vê na tela, definindo o HTML, as cores e o layout de cada página exibida pelo navegador durante o uso.",
+        "Receber as requisições do usuário, decidir o que fazer com cada uma e escolher qual tela deve ser exibida como resposta a cada ação realizada.",
+        "Gerenciar as rotas e os endereços de URL da aplicação, mapeando cada caminho digitado no navegador para o arquivo correto dentro do projeto."
+      ],
+      correta: 0,
+      explicacao: "Model = lógica de dados e banco, sem saber da interface. A View é a interface (HTML) e o Controller é o \"cérebro\" que liga os dois."
+    },
+    {
+      tema: "MVC",
+      pergunta: "Na arquitetura MVC, o que é a camada <b>View</b>?",
+      opcoes: [
+        "É a interface com o usuário (os templates HTML). Ela apenas exibe os dados que recebe, sem conter a lógica de negócio da aplicação.",
+        "É a camada que conversa diretamente com o banco de dados, executando as consultas SQL e devolvendo os resultados já formatados para o restante do sistema.",
+        "É o cérebro da aplicação, responsável por receber cada requisição, processar as regras de negócio e decidir qual será a próxima ação tomada pelo sistema.",
+        "É o arquivo de configuração central do projeto, onde ficam registradas as rotas, as variáveis de ambiente e as conexões com serviços externos utilizados."
+      ],
+      correta: 0,
+      explicacao: "View = a interface (templates HTML) que só exibe dados. Quem fala com o banco é o Model; quem decide o fluxo é o Controller."
+    },
+    {
+      tema: "MVC",
+      pergunta: "Na arquitetura MVC, qual é o papel do <b>Controller</b>?",
+      opcoes: [
+        "É o cérebro: recebe a requisição do usuário, chama o Model para buscar os dados e decide qual View será exibida como resposta.",
+        "É onde ficam definidas as tabelas do banco de dados, com suas colunas e tipos, servindo de molde para os dados salvos pela aplicação.",
+        "É o template HTML que o navegador renderiza, contendo apenas a estrutura visual da página sem nenhuma lógica de processamento envolvida.",
+        "É a folha de estilos CSS da aplicação, responsável por controlar as cores, fontes e o espaçamento de todos os elementos exibidos nas telas."
+      ],
+      correta: 0,
+      explicacao: "Controller é o intermediário: recebe a requisição, aciona o Model e escolhe a View. Garante a separação de responsabilidades do MVC."
+    },
+    {
+      tema: "Persistência",
+      pergunta: "O que significa <b>persistência</b> de dados?",
+      opcoes: [
+        "É a capacidade de salvar informações de forma não volátil (em SSD/HD), de modo que os dados sobrevivam ao desligamento do servidor ou reinício do app.",
+        "É a técnica de manter os dados apenas na memória RAM enquanto o programa roda, garantindo acesso mais rápido mas perdendo tudo ao fechar o app.",
+        "É o processo de repetir automaticamente uma requisição ao servidor várias vezes seguidas até que ela seja finalmente respondida com sucesso.",
+        "É a capacidade da aplicação de continuar rodando mesmo quando ocorre um erro, ignorando a falha e seguindo para a próxima instrução do código."
+      ],
+      correta: 0,
+      explicacao: "Persistência = salvar de forma não volátil (SSD/HD). Diferente da RAM, o dado persistido sobrevive ao desligamento do servidor."
+    },
+    {
+      tema: "SQLAlchemy",
+      pergunta: "No SQLAlchemy, para que serve <code>db.Column</code>?",
+      opcoes: [
+        "Para definir um campo (coluna) físico de uma tabela no banco de dados, como <code>db.Column(db.String(80))</code> para um campo de texto.",
+        "Para criar uma conexão nova com o banco de dados a cada vez que uma coluna precisa ser lida ou escrita durante a execução da aplicação.",
+        "Para registrar uma rota da aplicação Flask, associando um endereço de URL a uma função que devolve os dados de uma coluna específica.",
+        "Para exibir o valor de uma coluna diretamente no template HTML, funcionando como um atalho para imprimir dados vindos do banco na tela."
+      ],
+      correta: 0,
+      explicacao: "<code>db.Column</code> define um campo físico da tabela. Atenção ao case: é <code>Column</code> com C maiúsculo — <code>db.column</code> minúsculo dá erro."
+    },
+    {
+      tema: "SQLAlchemy",
+      pergunta: "No SQLAlchemy, o que <code>nullable=False</code> faz em uma coluna?",
+      opcoes: [
+        "Torna o campo obrigatório: aquela coluna não pode ficar vazia (nula) ao salvar um registro no banco de dados.",
+        "Define que o campo aceita apenas valores numéricos, rejeitando qualquer texto que o usuário tente salvar naquela coluna específica.",
+        "Faz com que o campo receba automaticamente um valor padrão de zero sempre que nenhum outro valor for informado no momento da criação.",
+        "Marca a coluna como chave primária da tabela, garantindo que cada registro tenha um valor único e sirva de identificador principal."
+      ],
+      correta: 0,
+      explicacao: "<code>nullable=False</code> = campo obrigatório, não pode ficar nulo. Chave primária seria <code>primary_key=True</code>."
+    },
+    {
+      tema: "Jinja2",
+      pergunta: "No Jinja2, para que serve a sintaxe <code>{{ ... }}</code> (chaves duplas)?",
+      opcoes: [
+        "Para imprimir (exibir) um valor no HTML, como <code>{{ nome_jogador }}</code> que mostra o conteúdo da variável na página renderizada.",
+        "Para escrever uma instrução de lógica, como um laço <code>for</code> ou uma condição <code>if</code>, que controla o fluxo de renderização do template.",
+        "Para inserir um comentário no template que serve só de anotação para o programador e nunca aparece no HTML final visto pelo navegador.",
+        "Para importar outro arquivo de template HTML dentro do atual, reaproveitando trechos de código que se repetem em várias páginas do site."
+      ],
+      correta: 0,
+      explicacao: "<code>{{ ... }}</code> imprime um valor no HTML (expressão). Lógica usa <code>{% ... %}</code> e comentário usa <code>{# ... #}</code>."
+    },
+    {
+      tema: "Jinja2",
+      pergunta: "No Jinja2, para que serve a sintaxe <code>{% ... %}</code>?",
+      opcoes: [
+        "Para instruções de lógica no template, como <code>{% for %}</code>, <code>{% if %}</code> e <code>{% extends %}</code>, que controlam o fluxo de renderização.",
+        "Para imprimir o valor de uma variável na tela, exibindo o conteúdo dela diretamente dentro do HTML que será enviado ao navegador do usuário.",
+        "Para criar um comentário interno no template, usado apenas como anotação do programador e que nunca chega a aparecer no HTML final.",
+        "Para definir um bloco de estilo CSS dentro do template, controlando a aparência visual dos elementos exibidos naquela página específica."
+      ],
+      correta: 0,
+      explicacao: "<code>{% ... %}</code> é para lógica/instruções (for, if, extends). Para imprimir valor use <code>{{ ... }}</code>."
+    }
+  ];
+
+  /* =========================== MODO MÉDIO =========================== */
+  const medio = [
+    {
+      tema: "Blueprints",
+      pergunta: "O que acontece se você criar um Blueprint no Flask mas <b>esquecer</b> de registrá-lo com <code>app.register_blueprint()</code>?",
+      opcoes: [
+        "Todas as rotas daquele Blueprint retornam erro <b>404 Not Found</b>, pois a aplicação não sabe que elas existem enquanto o Blueprint não é registrado.",
+        "As rotas funcionam normalmente, pois o Flask detecta e registra automaticamente qualquer Blueprint que exista dentro da pasta do projeto ao iniciar.",
+        "A aplicação nem chega a iniciar, exibindo um erro de importação no terminal que impede o servidor de subir até o Blueprint ser registrado.",
+        "As rotas funcionam, mas ficam extremamente lentas, pois o Flask precisa procurar o Blueprint em toda a árvore de arquivos a cada requisição."
+      ],
+      correta: 0,
+      explicacao: "Blueprint criado mas não registrado = 404 em todas as suas rotas. O registro via <code>app.register_blueprint()</code> é o que \"liga\" o módulo à aplicação."
+    },
+    {
+      tema: "Blueprints",
+      pergunta: "Qual é a principal vantagem de usar Blueprints no Flask?",
+      opcoes: [
+        "Permitem dividir a aplicação em módulos independentes (ex.: Clientes, Filmes, Admin), organizando o projeto por componentes em vez de um arquivo único.",
+        "Aceleram a renderização dos templates HTML, pois cada Blueprint mantém uma cópia em cache das páginas que já foram exibidas ao usuário antes.",
+        "Criam automaticamente as tabelas do banco de dados correspondentes a cada módulo, dispensando a definição manual dos modelos com SQLAlchemy.",
+        "Garantem que a aplicação nunca retorne erros 404, pois qualquer rota não encontrada é redirecionada para o Blueprint principal do projeto."
+      ],
+      correta: 0,
+      explicacao: "Blueprints modularizam: dividem a aplicação em componentes (Clientes, Filmes, Admin). Cada um agrupa suas rotas de forma organizada."
+    },
+    {
+      tema: "SQLAlchemy · case",
+      pergunta: "Por que <code>db.column</code> (com \"c\" minúsculo) causa erro no SQLAlchemy?",
+      opcoes: [
+        "Porque Python diferencia maiúsculas de minúsculas, e a classe correta é <code>db.Column</code> com C maiúsculo (PascalCase para classes).",
+        "Porque <code>column</code> é uma palavra reservada do Python e não pode ser usada como nome de atributo em nenhuma classe do projeto.",
+        "Porque o SQLAlchemy exige que toda coluna seja escrita inteiramente em maiúsculas, como <code>DB.COLUMN</code>, para ser reconhecida corretamente.",
+        "Porque o \"c\" minúsculo faz o SQLAlchemy interpretar a linha como um comentário, ignorando silenciosamente a definição daquela coluna da tabela."
+      ],
+      correta: 0,
+      explicacao: "Python é case-sensitive. As classes do SQLAlchemy usam PascalCase: <code>Column</code>, <code>Integer</code>, <code>String</code> — sempre com inicial maiúscula."
+    },
+    {
+      tema: "Modelo abstrato",
+      pergunta: "No SQLAlchemy, o que <code>__abstract__ = True</code> faz em uma classe de modelo?",
+      opcoes: [
+        "Indica que a classe <b>não deve gerar uma tabela própria</b> no banco; ela serve de molde (herança) para outras tabelas, com campos repetidos como <code>id</code>.",
+        "Indica que a tabela correspondente à classe deve ser criada vazia, sem nenhuma coluna, para ser preenchida dinamicamente durante a execução do app.",
+        "Impede que a classe seja instanciada em qualquer parte do código, funcionando como uma trava de segurança contra o uso indevido do modelo.",
+        "Faz com que a tabela gerada por essa classe seja apagada e recriada automaticamente toda vez que a aplicação Flask for reiniciada pelo servidor."
+      ],
+      correta: 0,
+      explicacao: "<code>__abstract__ = True</code> diz ao SQLAlchemy pra não gerar tabela própria — a classe vira um molde de herança (DRY) com campos repetidos como <code>id</code> e <code>data_criacao</code>."
+    },
+    {
+      tema: "Relacionamentos",
+      pergunta: "No SQLAlchemy, o que o <code>back_populates</code> faz em um relacionamento?",
+      opcoes: [
+        "Cria uma relação de \"mão dupla\" na memória: se um Cliente tem várias Locações, dá pra acessar <code>cliente.locacoes</code> e também <code>locacao.cliente</code>.",
+        "Preenche automaticamente a tabela relacionada com dados de teste toda vez que um novo registro é criado, facilitando o desenvolvimento inicial.",
+        "Faz uma cópia de segurança (backup) da tabela relacionada antes de qualquer alteração, permitindo desfazer mudanças caso algo dê errado.",
+        "Popula o template HTML com os dados do relacionamento de forma automática, dispensando a passagem manual desses dados pelo Controller."
+      ],
+      correta: 0,
+      explicacao: "<code>back_populates</code> cria a navegação bidirecional na memória do Python: <code>cliente.locacoes</code> e <code>locacao.cliente</code> ficam sincronizados automaticamente."
+    },
+    {
+      tema: "Jinja2 · sintaxe",
+      pergunta: "Qual erro quebra a renderização de um laço no Jinja2, como em <code>{% for i in lista %}</code>?",
+      opcoes: [
+        "Esquecer o <code>%</code> final ou o <code>{% endfor %}</code> — as tags de instrução precisam ser simétricas e sempre fechadas corretamente.",
+        "Usar a variável <code>i</code> como contador, pois o Jinja2 reserva essa letra para uso interno e não permite que ela seja usada em laços.",
+        "Escrever <code>lista</code> em minúsculas, já que o Jinja2 exige que toda variável passada ao template seja nomeada em letras maiúsculas.",
+        "Colocar o laço antes das tags <code>{{ }}</code> de impressão, pois o Jinja2 obriga que toda variável seja impressa antes de qualquer laço iniciar."
+      ],
+      correta: 0,
+      explicacao: "Tags de instrução são simétricas: abre <code>{% for %}</code>, fecha <code>{% endfor %}</code>. Esquecer o <code>%</code> final quebra o template."
+    },
+    {
+      tema: "Jinja2 · comentário",
+      pergunta: "No Jinja2, como você escreve um comentário que <b>não</b> aparece no navegador?",
+      opcoes: [
+        "Com <code>{# ... #}</code>, a sintaxe de comentário do Jinja2, cujo conteúdo é ignorado na renderização e nunca chega ao HTML final.",
+        "Com <code>&lt;!-- ... --&gt;</code>, o comentário padrão do HTML, que o Jinja2 remove automaticamente antes de enviar a página ao navegador.",
+        "Com <code>{{ # ... }}</code>, combinando as chaves de impressão com o cerquilha para indicar ao Jinja2 que aquele trecho é apenas uma nota.",
+        "Com <code>// ...</code>, o comentário de linha única, que funciona tanto no Jinja2 quanto no JavaScript embutido dentro do template HTML."
+      ],
+      correta: 0,
+      explicacao: "<code>{# ... #}</code> é o comentário do Jinja2 — some antes de virar HTML. Já <code>&lt;!-- --&gt;</code> é comentário HTML e chega ao navegador (visível no código-fonte)."
+    },
+    {
+      tema: "Factory",
+      pergunta: "No padrão Application Factory do Flask, qual é o papel da função <code>criar_app()</code>?",
+      opcoes: [
+        "Centralizar toda a configuração da aplicação num só lugar: criar a instância do app, configurar extensões e registrar os Blueprints.",
+        "Criar uma nova instância do banco de dados a cada requisição recebida, garantindo que cada usuário tenha sua própria cópia isolada dos dados.",
+        "Gerar automaticamente os arquivos HTML de todas as telas do projeto, montando a interface a partir dos modelos definidos no SQLAlchemy.",
+        "Iniciar o servidor de produção e mantê-lo rodando, reiniciando a aplicação sempre que algum arquivo do projeto for alterado pelo desenvolvedor."
+      ],
+      correta: 0,
+      explicacao: "A factory <code>criar_app()</code> monta e configura tudo de forma centralizada — instância do app, extensões e Blueprints — evitando lógica espalhada."
+    },
+    {
+      tema: "Extensões · db",
+      pergunta: "No Flask, o que <code>db.init_app(app)</code> faz?",
+      opcoes: [
+        "Vincula a extensão do banco de dados à instância da aplicação, conectando o objeto <code>db</code> ao <code>app</code> criado na factory.",
+        "Apaga todo o conteúdo do banco de dados e o recria do zero, aplicando as definições de tabela mais recentes definidas nos modelos.",
+        "Cria a primeira migração do banco automaticamente, gerando os comandos SQL necessários para montar todas as tabelas do projeto.",
+        "Inicia uma nova sessão de banco de dados para cada usuário conectado, isolando as consultas de cada um em conexões independentes."
+      ],
+      correta: 0,
+      explicacao: "<code>db.init_app(app)</code> vincula o banco à aplicação. É o passo que \"liga\" a extensão <code>db</code> ao <code>app</code>, típico do padrão factory."
+    },
+    {
+      tema: "DRY",
+      pergunta: "O que significa o princípio <b>DRY</b> na engenharia de software?",
+      opcoes: [
+        "\"Don't Repeat Yourself\" — evite lógica duplicada, centralizando código repetido em um só lugar (como um modelo base ou uma função reutilizável).",
+        "\"Data Runs Yearly\" — um princípio que recomenda reorganizar o banco de dados uma vez por ano para manter a performance das consultas.",
+        "\"Debug, Run, Yield\" — um ciclo de desenvolvimento que orienta depurar, executar e liberar o código nessa ordem a cada nova funcionalidade.",
+        "\"Deploy Right Away\" — a prática de enviar cada alteração diretamente para produção assim que ela é escrita, sem etapas de teste intermediárias."
+      ],
+      correta: 0,
+      explicacao: "DRY = Don't Repeat Yourself: não repita a si mesmo. Aplica-se ao banco (modelo abstrato), a funções e à estrutura do projeto."
+    }
+  ];
+
+  /* =========================== MODO DIFÍCIL =========================== */
+  const dificil = [
+    {
+      tema: "Sintaxe · atribuição",
+      pergunta: "Sobre a diferença entre <code>=</code> e <code>==</code> em Python, qual afirmação está <b>correta</b>?",
+      opcoes: [
+        "<code>=</code> atribui um valor a uma variável, enquanto <code>==</code> compara dois valores; usar <code>=</code> numa condição <code>if</code> gera erro de sintaxe.",
+        "Ambos fazem exatamente a mesma coisa em Python, sendo <code>==</code> apenas uma forma mais moderna e legível de escrever o operador de atribuição.",
+        "<code>=</code> compara dois valores dentro de condições, enquanto <code>==</code> é usado exclusivamente para atribuir valores a novas variáveis criadas.",
+        "<code>==</code> só funciona com números, enquanto <code>=</code> é a forma correta de comparar strings e outros tipos de dados dentro de um <code>if</code>."
+      ],
+      correta: 0,
+      explicacao: "<code>=</code> atribui, <code>==</code> compara. Em Python, escrever <code>if x = 5:</code> é erro de sintaxe — dentro do <code>if</code> tem que ser <code>==</code>."
+    },
+    {
+      tema: "Case Sensitivity",
+      pergunta: "Por que <code>blueprint</code> (minúsculo) e <code>db.column</code> falham, enquanto <code>Blueprint</code> e <code>db.Column</code> funcionam?",
+      opcoes: [
+        "Porque Python diferencia maiúsculas de minúsculas, e as classes originais foram definidas como <code>Blueprint</code> e <code>Column</code> em PascalCase.",
+        "Porque o Flask converte automaticamente nomes em minúsculo para comentários, ignorando qualquer linha que comece com uma letra minúscula.",
+        "Porque as versões minúsculas são funções depreciadas que foram removidas nas versões recentes do Flask e do SQLAlchemy por questões de segurança.",
+        "Porque o Python só reconhece nomes de classe em minúsculo dentro de arquivos <code>__init__.py</code>, e em qualquer outro arquivo exige maiúsculas."
+      ],
+      correta: 0,
+      explicacao: "Python é case-sensitive: <code>Blueprint</code> ≠ <code>blueprint</code>. As classes do framework usam PascalCase, então a inicial precisa ser maiúscula."
+    },
+    {
+      tema: "MVC · separação",
+      pergunta: "Qual é a principal justificativa técnica para separar uma aplicação em Model, View e Controller?",
+      opcoes: [
+        "Garante a Separação de Preocupações: cada camada tem uma responsabilidade única, o que facilita a manutenção e a evolução do código.",
+        "Aumenta a velocidade de execução do programa, pois o Python processa três arquivos separados mais rápido do que um único arquivo grande.",
+        "É uma exigência técnica do Flask: o framework não inicia se as três camadas não estiverem em arquivos fisicamente separados no projeto.",
+        "Reduz o tamanho final do aplicativo compilado, já que dividir o código em camadas elimina automaticamente as linhas duplicadas entre elas."
+      ],
+      correta: 0,
+      explicacao: "MVC garante a Separação de Preocupações (Separation of Concerns): cada camada faz uma coisa só, o que facilita manutenção. Não é sobre velocidade nem exigência do framework."
+    },
+    {
+      tema: "Persistência × RAM",
+      pergunta: "Qual é a diferença fundamental entre um dado persistido e um dado guardado só na memória RAM?",
+      opcoes: [
+        "O dado persistido é gravado de forma não volátil (SSD/HD) e sobrevive ao desligamento do servidor; o da RAM é volátil e some quando o app reinicia.",
+        "O dado persistido só pode ser lido, nunca alterado, enquanto o dado na RAM pode ser modificado livremente a qualquer momento durante a execução.",
+        "Não há diferença prática: ambos sobrevivem ao reinício do servidor, mudando apenas a velocidade de acesso, que é maior no caso do disco.",
+        "O dado na RAM é criptografado automaticamente pelo sistema, enquanto o dado persistido em disco fica sempre exposto e sem nenhuma proteção."
+      ],
+      correta: 0,
+      explicacao: "Persistido = não volátil (SSD/HD), sobrevive ao desligamento. RAM = volátil, perde tudo ao reiniciar. Essa é a essência da persistência."
+    },
+    {
+      tema: "SQLAlchemy · modelo",
+      pergunta: "Ao definir <code>nome = db.Column(db.String(80), nullable=False)</code>, o que exatamente está sendo declarado?",
+      opcoes: [
+        "Uma coluna de texto com no máximo 80 caracteres que é obrigatória (não pode ser nula) ao salvar um registro na tabela.",
+        "Uma variável comum chamada <code>nome</code> que recebe o valor de texto \"80\" e que nunca poderá ser alterada durante a execução do programa.",
+        "Uma coluna numérica que aceita exatamente 80 valores inteiros diferentes, rejeitando qualquer número que ultrapasse esse limite definido.",
+        "Uma chave estrangeira que aponta para outra tabela de 80 registros, criando um relacionamento obrigatório entre as duas entidades do banco."
+      ],
+      correta: 0,
+      explicacao: "<code>db.String(80)</code> = texto até 80 caracteres; <code>nullable=False</code> = obrigatório. Juntos definem uma coluna de texto que não pode ficar vazia."
+    },
+    {
+      tema: "Modelo abstrato · DRY",
+      pergunta: "Por que usar uma classe base com <code>__abstract__ = True</code> é uma aplicação do princípio DRY?",
+      opcoes: [
+        "Porque campos repetitivos como <code>id</code> e <code>data_criacao</code> ficam definidos uma única vez na classe base e são herdados por todas as tabelas.",
+        "Porque a classe abstrata executa mais rápido que uma classe normal, reduzindo o tempo de resposta de todas as consultas feitas ao banco de dados.",
+        "Porque tabelas abstratas ocupam menos espaço em disco, já que o SQLAlchemy comprime automaticamente os dados de qualquer modelo marcado assim.",
+        "Porque o modo abstrato criptografa os campos herdados, evitando que o mesmo dado precise ser protegido separadamente em cada tabela do sistema."
+      ],
+      correta: 0,
+      explicacao: "DRY: em vez de repetir <code>id</code>/<code>data_criacao</code> em toda tabela, define-se uma vez na base abstrata e herda. Menos repetição, manutenção num lugar só."
+    },
+    {
+      tema: "Relacionamentos · bidirecional",
+      pergunta: "Um Cliente tem muitas Locações. Com <code>back_populates</code> configurado, o que se torna possível?",
+      opcoes: [
+        "Acessar as duas pontas do relacionamento: <code>cliente.locacoes</code> lista as locações do cliente, e <code>locacao.cliente</code> devolve o dono da locação.",
+        "Impedir que um cliente seja apagado enquanto tiver locações ativas, bloqueando automaticamente a exclusão de qualquer registro relacionado.",
+        "Fazer com que toda nova locação criada gere automaticamente um novo cliente vinculado a ela, mantendo a proporção de um para um entre eles.",
+        "Sincronizar os dados do cliente com um servidor externo em tempo real, replicando cada locação para um sistema de backup na nuvem."
+      ],
+      correta: 0,
+      explicacao: "<code>back_populates</code> cria a relação de mão dupla: navega de <code>cliente.locacoes</code> e de <code>locacao.cliente</code>, mantendo os dois lados em sincronia na memória."
+    },
+    {
+      tema: "Jinja2 · delimitadores",
+      pergunta: "Qual conjunto de delimitadores do Jinja2 está associado corretamente à sua função?",
+      opcoes: [
+        "<code>{{ }}</code> imprime valor, <code>{% %}</code> faz lógica (if/for/extends) e <code>{# #}</code> é comentário que não vai pro navegador.",
+        "<code>{{ }}</code> faz lógica, <code>{% %}</code> imprime valor e <code>{# #}</code> importa outro template para dentro da página atual sendo renderizada.",
+        "<code>{{ }}</code> é comentário, <code>{% %}</code> imprime valor e <code>{# #}</code> executa código Python puro diretamente dentro do arquivo de template.",
+        "Os três fazem a mesma coisa (imprimir valores), mudando apenas a cor com que o texto resultante aparece na página final vista pelo usuário."
+      ],
+      correta: 0,
+      explicacao: "<code>{{ }}</code> = expressão (imprime), <code>{% %}</code> = instrução (lógica), <code>{# #}</code> = comentário (não renderiza). São os três delimitadores do Jinja2."
+    },
+    {
+      tema: "self × cls",
+      pergunta: "Em Python, qual a diferença entre os parâmetros <code>self</code> e <code>cls</code> em métodos de classe?",
+      opcoes: [
+        "<code>self</code> se refere à instância específica (o objeto individual), enquanto <code>cls</code> se refere à classe inteira — \"o aluno\" versus \"a turma toda\".",
+        "<code>self</code> e <code>cls</code> são sinônimos e podem ser trocados livremente, sendo apenas duas convenções de nome para a mesma referência ao objeto.",
+        "<code>self</code> se refere à classe inteira e <code>cls</code> a uma instância específica, exatamente o oposto do que os nomes sugerem à primeira vista.",
+        "<code>self</code> é usado apenas em funções fora de classes, enquanto <code>cls</code> é a única forma válida de referenciar atributos dentro de um método."
+      ],
+      correta: 0,
+      explicacao: "Como no slide: \"self fala do aluno; cls fala da turma toda\". <code>self</code> = a instância; <code>cls</code> = a classe (usado em <code>@classmethod</code>)."
+    },
+    {
+      tema: "Factory · arquitetura",
+      pergunta: "Por que o padrão Application Factory (função <code>criar_app()</code>) é considerado boa prática no Flask?",
+      opcoes: [
+        "Centraliza a criação e configuração do app num único lugar, facilitando testes e permitindo múltiplas instâncias com configurações diferentes.",
+        "Torna a aplicação imune a erros 404, pois a factory registra automaticamente qualquer rota que exista em qualquer arquivo do projeto inteiro.",
+        "Elimina a necessidade de usar Blueprints, já que a própria função <code>criar_app()</code> assume o papel de organizar todos os módulos da aplicação.",
+        "Faz o servidor rodar em modo de produção por padrão, dispensando qualquer configuração adicional de segurança antes de publicar a aplicação."
+      ],
+      correta: 0,
+      explicacao: "A factory centraliza a montagem do app (config, extensões, Blueprints) numa função — o que facilita testes e permite criar instâncias com configs diferentes. Não substitui Blueprints, trabalha com eles."
+    },
+    {
+      tema: "Package · __init__",
+      pergunta: "Qual é o papel do arquivo <code>__init__.py</code> na organização de um projeto Flask?",
+      opcoes: [
+        "Marca a pasta como um pacote Python (package), permitindo organizar o código em módulos e costuma abrigar a factory <code>criar_app()</code>.",
+        "É o arquivo onde ficam todas as rotas da aplicação obrigatoriamente, pois o Flask só reconhece endereços de URL declarados dentro dele.",
+        "Serve exclusivamente para listar as dependências do projeto, funcionando como uma alternativa ao arquivo <code>requirements.txt</code> tradicional.",
+        "É gerado automaticamente pelo Flask a cada execução e não deve ser editado, pois qualquer alteração manual quebra a inicialização do app."
+      ],
+      correta: 0,
+      explicacao: "<code>__init__.py</code> transforma a pasta num package Python. No padrão factory, costuma ser onde a <code>criar_app()</code> é definida."
+    }
+  ];
+
+  /* =========================== MODO CÓDIGO =========================== */
+  const codigo = [
+    {
+      tema: "Python · main",
+      trecho: `<span class="kw">def</span> <span class="fn">main</span>():
+    <span class="fn">print</span>(<span class="str">"Rodando o app"</span>)
+
+<span class="kw">if</span> __name__ == <span class="str">"__main__"</span>:
+    <span class="fn">main</span>()`,
+      pergunta: "O que este código faz?",
+      opcoes: [
+        "Chama <code>main()</code> e imprime \"Rodando o app\" apenas quando o arquivo é executado diretamente — se for importado por outro, o bloco não roda.",
+        "Executa <code>main()</code> sempre, tanto quando o arquivo é rodado diretamente quanto quando ele é importado como módulo por qualquer outro arquivo.",
+        "Nunca executa <code>main()</code>, pois a comparação <code>__name__ == \"__main__\"</code> é sempre falsa e o bloco de dentro do <code>if</code> é ignorado.",
+        "Gera um erro de sintaxe, pois não é permitido chamar uma função dentro de um bloco <code>if</code> no nível principal de um arquivo Python."
+      ],
+      correta: 0,
+      explicacao: "O <code>if __name__ == \"__main__\":</code> só é verdadeiro quando o arquivo é o ponto de entrada. Importado, o <code>__name__</code> vira o nome do módulo e o bloco é pulado."
+    },
+    {
+      tema: "Sintaxe · erro",
+      trecho: `<span class="cm"># o que há de errado aqui?</span>
+<span class="kw">if</span> idade = <span class="num">18</span>:
+    <span class="fn">print</span>(<span class="str">"Maior de idade"</span>)`,
+      pergunta: "Qual é o problema deste código?",
+      opcoes: [
+        "Usa <code>=</code> (atribuição) dentro do <code>if</code>, quando deveria ser <code>==</code> (comparação); isso gera um erro de sintaxe em Python.",
+        "A variável <code>idade</code> não foi declarada antes do <code>if</code>, o que faz o Python acusar um erro de nome não definido ao rodar o código.",
+        "O valor <code>18</code> deveria estar entre aspas, pois toda comparação numérica em Python exige que o número seja tratado como texto entre aspas.",
+        "Falta um <code>else</code> obrigatório após o <code>if</code>, já que em Python toda estrutura condicional precisa ter os dois blocos definidos."
+      ],
+      correta: 0,
+      explicacao: "<code>if idade = 18:</code> usa atribuição onde precisa de comparação. O correto é <code>if idade == 18:</code>. É o erro clássico <code>=</code> vs <code>==</code>."
+    },
+    {
+      tema: "SQLAlchemy · modelo",
+      trecho: `<span class="kw">class</span> <span class="fn">Cliente</span>(db.Model):
+    id = db.Column(db.Integer, primary_key=<span class="kw">True</span>)
+    nome = db.Column(db.String(<span class="num">80</span>), nullable=<span class="kw">False</span>)`,
+      pergunta: "O que este código define?",
+      opcoes: [
+        "Uma tabela <code>Cliente</code> com uma coluna <code>id</code> como chave primária e uma coluna <code>nome</code> de texto (até 80 caracteres) obrigatória.",
+        "Uma função chamada <code>Cliente</code> que recebe <code>id</code> e <code>nome</code> como parâmetros e devolve um novo registro pronto para ser exibido na tela.",
+        "Uma variável <code>Cliente</code> que guarda dois números inteiros, o <code>id</code> e o tamanho do <code>nome</code>, usados como configuração do aplicativo.",
+        "Um template HTML que exibe o <code>id</code> e o <code>nome</code> do cliente na página, formatados dentro de uma tabela visual para o usuário final."
+      ],
+      correta: 0,
+      explicacao: "É um modelo SQLAlchemy: a classe <code>Cliente</code> vira uma tabela, com <code>id</code> (chave primária) e <code>nome</code> (texto até 80 chars, obrigatório)."
+    },
+    {
+      tema: "SQLAlchemy · abstrato",
+      trecho: `<span class="kw">class</span> <span class="fn">Base</span>(db.Model):
+    __abstract__ = <span class="kw">True</span>
+    id = db.Column(db.Integer, primary_key=<span class="kw">True</span>)
+    data_criacao = db.Column(db.DateTime)`,
+      pergunta: "O que esta classe <code>Base</code> faz?",
+      opcoes: [
+        "Serve de molde para outras tabelas: por ser abstrata, não gera tabela própria, mas passa <code>id</code> e <code>data_criacao</code> por herança (princípio DRY).",
+        "Cria imediatamente uma tabela chamada <code>Base</code> no banco de dados com as colunas <code>id</code> e <code>data_criacao</code> prontas para uso.",
+        "Define uma classe que não pode ser usada de forma alguma no projeto, funcionando apenas como documentação de quais campos existem no sistema.",
+        "Apaga as colunas <code>id</code> e <code>data_criacao</code> de todas as outras tabelas do banco sempre que a aplicação Flask é reiniciada pelo servidor."
+      ],
+      correta: 0,
+      explicacao: "<code>__abstract__ = True</code> impede a criação de tabela própria — a <code>Base</code> vira um molde que outras tabelas herdam, reaproveitando <code>id</code> e <code>data_criacao</code> (DRY)."
+    },
+    {
+      tema: "Blueprints",
+      trecho: `clientes = <span class="fn">Blueprint</span>(<span class="str">"clientes"</span>, __name__)
+
+<span class="cm"># em outro arquivo (app principal):</span>
+app.<span class="fn">register_blueprint</span>(clientes)`,
+      pergunta: "O que este código faz?",
+      opcoes: [
+        "Cria um módulo de rotas chamado <code>clientes</code> e o registra na aplicação — sem o <code>register_blueprint</code>, as rotas dariam 404.",
+        "Cria uma tabela <code>clientes</code> no banco de dados e a conecta à aplicação, gerando automaticamente as colunas a partir do nome do módulo.",
+        "Define uma variável <code>clientes</code> com o valor do módulo atual, usada apenas para exibir o nome do arquivo no console durante a execução.",
+        "Importa todas as rotas de clientes de um pacote externo instalado via pip, adicionando-as automaticamente ao roteamento da aplicação Flask."
+      ],
+      correta: 0,
+      explicacao: "Cria o Blueprint <code>clientes</code> e o registra no app. O registro é o passo crucial — Blueprint criado mas não registrado resulta em 404 em todas as rotas."
+    },
+    {
+      tema: "Jinja2 · loop",
+      trecho: `&lt;ul&gt;
+{% <span class="kw">for</span> filme <span class="kw">in</span> filmes %}
+    &lt;li&gt;{{ filme.titulo }}&lt;/li&gt;
+{% <span class="kw">endfor</span> %}
+&lt;/ul&gt;`,
+      pergunta: "O que este template Jinja2 gera?",
+      opcoes: [
+        "Uma lista <code>&lt;ul&gt;</code> com um item <code>&lt;li&gt;</code> para cada filme, exibindo o título de cada um através de <code>{{ filme.titulo }}</code>.",
+        "Um único item de lista exibindo a palavra literal \"filme.titulo\", pois o Jinja2 não substitui a variável dentro das chaves duplas no HTML.",
+        "Uma tabela de banco de dados chamada <code>filmes</code>, criada dinamicamente a partir do laço, com uma coluna para o título de cada registro.",
+        "Um erro de renderização, pois não é permitido usar a tag <code>{% for %}</code> dentro de uma lista <code>&lt;ul&gt;</code> em templates Jinja2."
+      ],
+      correta: 0,
+      explicacao: "O <code>{% for %}</code> percorre <code>filmes</code> e gera um <code>&lt;li&gt;</code> por item, imprimindo <code>filme.titulo</code> com <code>{{ }}</code>. Note as tags simétricas: <code>for</code> / <code>endfor</code>."
+    },
+    {
+      tema: "Jinja2 · herança",
+      trecho: `{% <span class="kw">extends</span> <span class="str">"base.html"</span> %}
+
+{% <span class="kw">block</span> conteudo %}
+    &lt;h1&gt;Página de Clientes&lt;/h1&gt;
+{% <span class="kw">endblock</span> %}`,
+      pergunta: "O que este template faz?",
+      opcoes: [
+        "Herda a estrutura de <code>base.html</code> e preenche o bloco <code>conteudo</code> com seu próprio HTML, reaproveitando o layout comum do site.",
+        "Cria um arquivo novo chamado <code>base.html</code> e copia todo o conteúdo atual para dentro dele, duplicando o código em dois arquivos separados.",
+        "Importa apenas o cabeçalho de <code>base.html</code>, ignorando o restante do layout e exibindo somente o título \"Página de Clientes\" sozinho.",
+        "Gera um erro, pois a tag <code>{% extends %}</code> precisa vir depois dos blocos de conteúdo, nunca na primeira linha do arquivo de template."
+      ],
+      correta: 0,
+      explicacao: "<code>{% extends %}</code> herda o layout de <code>base.html</code> e o <code>{% block conteudo %}</code> injeta o conteúdo específico desta página. É reúso de template (DRY)."
+    },
+    {
+      tema: "Relacionamentos",
+      trecho: `<span class="kw">class</span> <span class="fn">Cliente</span>(db.Model):
+    locacoes = db.relationship(<span class="str">"Locacao"</span>, back_populates=<span class="str">"cliente"</span>)
+
+<span class="kw">class</span> <span class="fn">Locacao</span>(db.Model):
+    cliente = db.relationship(<span class="str">"Cliente"</span>, back_populates=<span class="str">"locacoes"</span>)`,
+      pergunta: "O que este relacionamento permite?",
+      opcoes: [
+        "Navegar nos dois sentidos: <code>cliente.locacoes</code> lista as locações de um cliente, e <code>locacao.cliente</code> devolve o cliente daquela locação.",
+        "Apenas ir do cliente para as locações (<code>cliente.locacoes</code>); o caminho inverso, de locação para cliente, precisa de uma consulta SQL manual.",
+        "Criar uma cópia de cada locação dentro da tabela de clientes, duplicando os dados nas duas tabelas para acelerar as consultas do sistema.",
+        "Impedir que um cliente tenha mais de uma locação ao mesmo tempo, forçando um relacionamento de exatamente um para um entre as tabelas."
+      ],
+      correta: 0,
+      explicacao: "O <code>back_populates</code> nos dois lados cria a relação bidirecional: dá pra ir de <code>cliente.locacoes</code> e voltar por <code>locacao.cliente</code>, sincronizado na memória."
+    },
+    {
+      tema: "Factory",
+      trecho: `<span class="kw">def</span> <span class="fn">criar_app</span>():
+    app = <span class="fn">Flask</span>(__name__)
+    db.<span class="fn">init_app</span>(app)
+    app.<span class="fn">register_blueprint</span>(clientes)
+    <span class="kw">return</span> app`,
+      pergunta: "O que esta função faz?",
+      opcoes: [
+        "É a factory: cria a instância do Flask, vincula o banco com <code>init_app</code>, registra o Blueprint e devolve o app configurado.",
+        "Cria quatro aplicações Flask independentes de uma vez, uma para cada linha da função, e devolve apenas a última delas para ser executada.",
+        "Apaga o banco de dados e o recria do zero toda vez que é chamada, aplicando as definições de tabela mais recentes antes de iniciar o app.",
+        "Inicia o servidor de produção diretamente, mantendo a aplicação no ar e reiniciando-a sempre que qualquer arquivo do projeto for alterado."
+      ],
+      correta: 0,
+      explicacao: "Padrão Application Factory: monta o app centralizadamente — instância, <code>db.init_app</code>, registro de Blueprints — e retorna o app pronto. Facilita testes e múltiplas configs."
+    },
+    {
+      tema: "self × cls",
+      trecho: `<span class="kw">class</span> <span class="fn">Aluno</span>:
+    escola = <span class="str">"COTEMIG"</span>
+
+    <span class="kw">def</span> <span class="fn">get_nome</span>(<span class="kw">self</span>):
+        <span class="kw">return</span> <span class="kw">self</span>.nome
+
+    @classmethod
+    <span class="kw">def</span> <span class="fn">get_escola</span>(<span class="kw">cls</span>):
+        <span class="kw">return</span> <span class="kw">cls</span>.escola`,
+      pergunta: "Qual a diferença entre os dois métodos?",
+      opcoes: [
+        "<code>get_nome(self)</code> acessa dados da instância (o objeto específico); <code>get_escola(cls)</code> acessa dados da classe inteira, compartilhados por todos.",
+        "Os dois fazem exatamente a mesma coisa: <code>self</code> e <code>cls</code> são nomes intercambiáveis e ambos acessam sempre a instância individual do objeto.",
+        "<code>get_nome(self)</code> acessa a classe inteira e <code>get_escola(cls)</code> acessa a instância, exatamente o contrário do que os nomes indicam no código.",
+        "<code>get_escola(cls)</code> gera um erro, pois métodos marcados com <code>@classmethod</code> não podem acessar nenhum atributo definido dentro da classe."
+      ],
+      correta: 0,
+      explicacao: "\"self fala do aluno; cls fala da turma toda\": <code>self.nome</code> é da instância; <code>cls.escola</code> é da classe (via <code>@classmethod</code>), compartilhado por todos os objetos."
+    }
+  ];
+
+  /* =========================== MODO RESUMO =========================== */
+  const resumo = [
+    {
+      titulo: "Sintaxe: = vs ==",
+      tag: "fundamentos Python",
+      corpo: `<p>O erro mais comum de iniciante é confundir os dois operadores:</p>
+<span class="destaque"><code>=</code> &nbsp;→ atribui um valor a uma variável<br><code>==</code> → compara se dois valores são iguais</span>
+<p>Dentro de um <code>if</code>, é <b>sempre</b> <code>==</code>. Escrever <code>if __name__ = "__main__":</code> dá erro; o certo é <code>if __name__ == "__main__":</code>.</p>
+<p><b>Case sensitivity:</b> Python diferencia maiúsculas de minúsculas. <code>blueprint</code> e <code>db.column</code> falham porque as classes originais são <code>Blueprint</code> e <code>Column</code> (PascalCase).</p>`
+    },
+    {
+      titulo: "Modularização com Blueprints",
+      tag: "organização Flask",
+      corpo: `<p><b>Blueprints</b> permitem dividir a aplicação em módulos independentes — por exemplo: Clientes, Filmes, Admin. Cada módulo agrupa suas próprias rotas.</p>
+<span class="destaque">clientes = Blueprint("clientes", __name__)<br># ...depois, no app principal:<br>app.register_blueprint(clientes)</span>
+<p><b>Lembrete vital:</b> um Blueprint criado mas <b>não registrado</b> via <code>app.register_blueprint()</code> resulta em erro <b>404 Not Found</b> em todas as suas rotas.</p>`
+    },
+    {
+      titulo: "Arquitetura MVC",
+      tag: "separação de camadas",
+      corpo: `<p>MVC separa a aplicação em três responsabilidades:</p>
+<p><b>Model</b> — lógica de dados e banco. Não sabe nada sobre a interface.</p>
+<p><b>View</b> — a interface com o usuário (templates HTML). Apenas exibe dados.</p>
+<p><b>Controller</b> — o cérebro. Recebe a requisição, chama o Model e decide qual View mostrar.</p>
+<span class="destaque">"Garante a Separação de Preocupações e facilita a manutenção."</span>`
+    },
+    {
+      titulo: "Persistência de Dados",
+      tag: "banco de dados",
+      corpo: `<p><b>Persistência</b> é a capacidade de salvar informações de forma <b>não volátil</b> (em SSD/HD).</p>
+<p>Diferente da memória <b>RAM</b>, os dados persistidos <b>sobrevivem</b> ao desligamento do servidor ou à reinicialização da aplicação.</p>
+<span class="destaque">RAM → volátil, some ao reiniciar<br>Disco (SSD/HD) → persistente, sobrevive ao desligamento</span>`
+    },
+    {
+      titulo: "Camada Model: SQLAlchemy",
+      tag: "definindo tabelas",
+      corpo: `<p>Usamos classes para representar tabelas. As principais peças:</p>
+<span class="destaque"><code>db.Column</code> → define o campo físico<br><code>db.String(size)</code> → texto<br><code>db.Integer</code> → números inteiros<br><code>nullable=False</code> → campo obrigatório<br><code>primary_key=True</code> → chave primária</span>
+<p><b>Atenção ao case:</b> é <code>db.Column</code> com C maiúsculo. Escrever <code>db.column</code> minúsculo dá erro. Regra: use <b>PascalCase</b> para as classes do SQLAlchemy.</p>`
+    },
+    {
+      titulo: "Modelos Base e Abstração",
+      tag: "herança & DRY",
+      corpo: `<p><code>__abstract__ = True</code> indica ao SQLAlchemy que a classe <b>não deve gerar uma tabela própria</b> no banco.</p>
+<p>Ela serve de <b>molde</b> (herança) para outras tabelas, contendo campos repetitivos como <code>id</code> e <code>data_criacao</code>.</p>
+<span class="destaque">class Base(db.Model):<br>&nbsp;&nbsp;__abstract__ = True<br>&nbsp;&nbsp;id = db.Column(db.Integer, primary_key=True)<br>&nbsp;&nbsp;data_criacao = db.Column(db.DateTime)</span>
+<p>É o <b>princípio DRY</b> aplicado ao banco de dados: define uma vez, herda em todas.</p>`
+    },
+    {
+      titulo: "Relacionamentos",
+      tag: "ligando tabelas",
+      corpo: `<p><code>back_populates</code> cria uma relação de <b>"mão dupla"</b> na memória do Python.</p>
+<p>Se um <b>Cliente</b> tem muitas <b>Locações</b>, o <code>back_populates</code> permite acessar <code>cliente.locacoes</code> e também <code>locacao.cliente</code> de forma automática.</p>
+<span class="destaque">class Cliente(db.Model):<br>&nbsp;&nbsp;locacoes = db.relationship("Locacao", back_populates="cliente")<br><br>class Locacao(db.Model):<br>&nbsp;&nbsp;cliente = db.relationship("Cliente", back_populates="locacoes")</span>`
+    },
+    {
+      titulo: "Jinja2: Delimitadores",
+      tag: "templates",
+      corpo: `<p>O Jinja2 tem três delimitadores, cada um com uma função:</p>
+<span class="destaque"><code>{{ ... }}</code> → <b>Expressão:</b> imprime um valor no HTML. Ex.: {{ nome_jogador }}<br><br><code>{% ... %}</code> → <b>Instrução:</b> lógica (if, for, extends). Ex.: {% extends 'base.html' %}<br><br><code>{# ... #}</code> → <b>Comentário:</b> não aparece no navegador.</span>
+<p>Não confunda: <code>{{ }}</code> mostra dados, <code>{% %}</code> faz lógica.</p>`
+    },
+    {
+      titulo: "Jinja2: Loops e Instruções",
+      tag: "sintaxe de template",
+      corpo: `<p>As tags de instrução devem ser <b>simétricas</b> — o que abre precisa fechar:</p>
+<span class="destaque">{% for i in lista %}<br>&nbsp;&nbsp;...<br>{% endfor %}</span>
+<p>Esquecer o <code>%</code> final, ou esquecer o <code>{% endfor %}</code>, <b>quebra a renderização</b> do template inteiro. O mesmo vale para <code>{% if %}</code> / <code>{% endif %}</code> e <code>{% block %}</code> / <code>{% endblock %}</code>.</p>`
+    },
+    {
+      titulo: "Engenharia de Software",
+      tag: "boas práticas",
+      corpo: `<p>Quatro conceitos-chave da estrutura de um projeto Flask:</p>
+<p><b>DRY</b> — "Don't Repeat Yourself". Evite lógica duplicada.</p>
+<p><b>Package</b> — organização em pastas com <code>__init__.py</code>, que marca a pasta como um pacote Python.</p>
+<p><b>Factory</b> — a função <code>criar_app()</code> configura tudo de forma centralizada (instância, extensões, Blueprints).</p>
+<p><b>Instanciar</b> — <code>db.init_app(app)</code> vincula o banco de dados à aplicação.</p>`
+    },
+    {
+      titulo: "self vs cls",
+      tag: "POO em Python",
+      corpo: `<p>A frase-chave: <b>"O parâmetro <code>self</code> fala do aluno; o <code>cls</code> fala da turma toda."</b></p>
+<p><b>self</b> → referencia a <b>instância</b> específica (o objeto individual). Usado em métodos normais.</p>
+<p><b>cls</b> → referencia a <b>classe inteira</b> (compartilhada por todos os objetos). Usado com <code>@classmethod</code>.</p>
+<span class="destaque">def get_nome(self):&nbsp;&nbsp;# dado do objeto<br>&nbsp;&nbsp;return self.nome<br><br>@classmethod<br>def get_escola(cls):&nbsp;# dado da classe<br>&nbsp;&nbsp;return cls.escola</span>`
+    }
+  ];
+
+  const modos = {
+    facil:   { nome: "Fácil",   tipo: "quiz",   questoes: facil },
+    medio:   { nome: "Médio",   tipo: "quiz",   questoes: medio },
+    dificil: { nome: "Difícil", tipo: "quiz",   questoes: dificil },
+    codigo:  { nome: "Código",  tipo: "quiz",   questoes: codigo },
+    resumo:  { nome: "Resumo",  tipo: "resumo", questoes: resumo }
+  };
+
+  const temasChips = ["Sintaxe Python", "Blueprints", "MVC", "Persistência", "SQLAlchemy", "Relacionamentos", "Jinja2", "Factory", "self/cls"];
+
+  let modoAtual = null;
+  let questoes = [];
+  let atual = 0;
+  let acertos = 0;
+  let ordemAtual = [];
+  let respondida = false;
+  let erros = [];
+  let iniciado = false;
+  let respostasDadas = [];
+
+  const navbar = document.getElementById("navbar");
+  const card = document.getElementById("card");
+  const barra = document.getElementById("barra");
+  const contador = document.getElementById("contador");
+  const placar = document.getElementById("placar");
+
+  function embaralhar(n) {
+    const arr = [...Array(n).keys()];
+    for (let i = arr.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [arr[i], arr[j]] = [arr[j], arr[i]];
+    }
+    return arr;
+  }
+
+  function renderNavbar() {
+    if (!iniciado) { navbar.innerHTML = ""; return; }
+    const ehResumo = modos[modoAtual].tipo === "resumo";
+    const podeVoltar = atual > 0;
+    navbar.innerHTML = `
+      <button class="nav-btn home" onclick="telaInicial()">⌂ Início</button>
+      <button class="nav-btn" onclick="voltarQuestao()" ${podeVoltar ? "" : "disabled"}>← ${ehResumo ? "Anterior" : "Questão anterior"}</button>
+      <span class="nav-spacer"></span>
+      <span class="nav-modo">modo: <b>${modos[modoAtual].nome}</b></span>
+    `;
+  }
+
+  function telaInicial() {
+    iniciado = false;
+    modoAtual = null;
+    renderNavbar();
+    barra.style.width = "0%";
+    contador.textContent = "";
+    placar.textContent = "";
+    card.innerHTML = `
+      <div class="hero">
+        <h1>&gt; Revisão Técnica<br><span>Python & Flask</span></h1>
+        <p class="desc">Fundamentos de Flask, MVC e persistência de dados. Nos quizzes, as alternativas embaralham a cada tentativa e a explicação aparece na hora. O modo Resumo é material de estudo puro.</p>
+        <div class="chips">${temasChips.map(t => `<span class="chip">${t}</span>`).join("")}</div>
+        <div class="modos">
+          <button class="modo facil" onclick="iniciar('facil')">
+            <span class="m-icone">🟢</span>
+            <span class="m-nome">Fácil</span>
+            <span class="m-desc">10 questões · conceitos e definições básicas</span>
+          </button>
+          <button class="modo medio" onclick="iniciar('medio')">
+            <span class="m-icone">🟡</span>
+            <span class="m-nome">Médio</span>
+            <span class="m-desc">10 questões · aplicação prática dos conceitos</span>
+          </button>
+          <button class="modo dificil" onclick="iniciar('dificil')">
+            <span class="m-icone">🔴</span>
+            <span class="m-nome">Difícil</span>
+            <span class="m-desc">12 questões · justificativas técnicas e pegadinhas</span>
+          </button>
+          <button class="modo codigo" onclick="iniciar('codigo')">
+            <span class="m-icone">💻</span>
+            <span class="m-nome">Código</span>
+            <span class="m-desc">11 trechos · leia o código e acerte o que ele faz</span>
+          </button>
+          <button class="modo resumo" onclick="iniciar('resumo')">
+            <span class="m-icone">📖</span>
+            <span class="m-nome">Resumo</span>
+            <span class="m-desc">11 tópicos · material de estudo, sem quiz</span>
+          </button>
+        </div>
+        <p class="dica-teclado">atalhos nos quizzes: 1–4 responde · Enter avança · ← volta</p>
+      </div>
+    `;
+  }
+
+  function iniciar(modo) {
+    modoAtual = modo;
+    questoes = modos[modo].questoes;
+    iniciado = true;
+    atual = 0;
+    acertos = 0;
+    erros = [];
+    respostasDadas = new Array(questoes.length).fill(null);
+    if (modos[modo].tipo === "resumo") mostrarResumo();
+    else mostrarQuestao();
+  }
+
+  function voltarQuestao() {
+    if (atual === 0) return;
+    atual--;
+    if (modos[modoAtual].tipo === "resumo") { mostrarResumo(); return; }
+    if (respostasDadas[atual] !== null) {
+      const q = questoes[atual];
+      if (respostasDadas[atual] === q.correta) acertos = Math.max(0, acertos - 1);
+      erros = erros.filter(e => e !== q);
+      respostasDadas[atual] = null;
+    }
+    mostrarQuestao();
+  }
+
+  function mostrarQuestao() {
+    const q = questoes[atual];
+    respondida = false;
+    ordemAtual = embaralhar(q.opcoes.length);
+    renderNavbar();
+    barra.style.width = `${(atual / questoes.length) * 100}%`;
+    contador.textContent = `[${modos[modoAtual].nome.toLowerCase()}] questão ${String(atual + 1).padStart(2, "0")} / ${questoes.length}`;
+    placar.textContent = `${acertos} acerto${acertos === 1 ? "" : "s"}`;
+    const bloco = q.trecho ? `<pre>${q.trecho}</pre>` : "";
+    card.innerHTML = `
+      <span class="tema">◆ ${q.tema}</span>
+      ${bloco}
+      <div class="pergunta">${q.pergunta}</div>
+      ${ordemAtual.map((idxOriginal, pos) => `
+        <button class="opcao" data-pos="${pos}" onclick="responder(${idxOriginal})">
+          <span class="letra">${String.fromCharCode(65 + pos)}</span>
+          <span class="txt">${q.opcoes[idxOriginal]}</span>
+        </button>`).join("")}
+      <div class="explicacao" id="explicacao"></div>
+      <button class="botao" id="proxima" onclick="proxima()">Próxima →</button>
+    `;
+  }
+
+  function responder(idxOriginal) {
+    if (respondida) return;
+    respondida = true;
+    const q = questoes[atual];
+    respostasDadas[atual] = idxOriginal;
+    const botoes = card.querySelectorAll(".opcao");
+    botoes.forEach(b => b.disabled = true);
+
+    const posCorreta = ordemAtual.indexOf(q.correta);
+    const posClicada = ordemAtual.indexOf(idxOriginal);
+    const acertou = idxOriginal === q.correta;
+
+    botoes[posCorreta].classList.add("correta");
+    botoes.forEach((b, i) => {
+      if (i !== posCorreta && i !== posClicada) b.classList.add("apagada");
+    });
+
+    const exp = document.getElementById("explicacao");
+    if (acertou) {
+      acertos++;
+      exp.innerHTML = `<span class="tag">✓ ACERTOU</span>${q.explicacao}`;
+    } else {
+      botoes[posClicada].classList.add("errada");
+      exp.classList.add("err");
+      exp.innerHTML = `<span class="tag">✗ ERROU</span>${q.explicacao}`;
+      erros.push(q);
+    }
+    exp.style.display = "block";
+
+    const btn = document.getElementById("proxima");
+    if (atual === questoes.length - 1) btn.textContent = "Ver resultado →";
+    btn.classList.add("mostrar");
+    placar.textContent = `${acertos} acerto${acertos === 1 ? "" : "s"}`;
+  }
+
+  function proxima() {
+    atual++;
+    if (atual < questoes.length) mostrarQuestao();
+    else mostrarResultado();
+  }
+
+  function mostrarResultado() {
+    renderNavbar();
+    barra.style.width = "100%";
+    contador.textContent = `[${modos[modoAtual].nome.toLowerCase()}] resultado`;
+    placar.textContent = "";
+    const pct = Math.round((acertos / questoes.length) * 100);
+    let veredito, sub;
+    if (pct >= 90)      { veredito = "Monstro. 🏆";                sub = modoAtual === "dificil" ? "Pode fazer a prova de olhos fechados." : "Bora subir de nível — tenta o próximo modo."; }
+    else if (pct >= 70) { veredito = "Tá pronto pra prova. 🚀";    sub = "Só dá uma olhada nos erros abaixo."; }
+    else if (pct >= 50) { veredito = "Na média, mas dá pra mais."; sub = "Revisa os tópicos das questões erradas."; }
+    else                { veredito = "Volta pra teoria. 📚";       sub = "Dá uma passada no modo Resumo e refaz."; }
+
+    card.innerHTML = `
+      <div class="resultado">
+        <div class="anel" style="--pct: ${pct}">
+          <span class="num">${acertos}/${questoes.length}</span>
+          <span class="sub">${pct}%</span>
+        </div>
+        <p class="veredito">${veredito}</p>
+        <p class="veredito-sub">${sub}</p>
+        <button class="botao mostrar" onclick="iniciar(modoAtual)">Refazer ↻</button>
+        <button class="botao secundario mostrar" onclick="telaInicial()">Trocar modo</button>
+      </div>
+      ${erros.length ? `
+        <div class="revisao">
+          <h3>Pra revisar (${erros.length})</h3>
+          ${erros.map(q => `
+            <div class="rev-item">
+              <div class="q">◆ [${q.tema}] ${q.pergunta.split("<pre>")[0]}</div>
+              <div class="r"><b>Resposta:</b> ${q.opcoes[q.correta]}</div>
+            </div>`).join("")}
+        </div>` : ""}
+    `;
+  }
+
+  function mostrarResumo() {
+    const r = resumo[atual];
+    renderNavbar();
+    barra.style.width = `${((atual + 1) / resumo.length) * 100}%`;
+    contador.textContent = `[resumo] tópico ${String(atual + 1).padStart(2, "0")} / ${resumo.length}`;
+    placar.textContent = "";
+    const ehUltimo = atual === resumo.length - 1;
+    card.innerHTML = `
+      <div class="resumo-topo">
+        <h2>${r.titulo}</h2>
+        <span class="resumo-tag">${r.tag}</span>
+      </div>
+      <div class="resumo-corpo">${r.corpo}</div>
+      <div class="resumo-lista">
+        ${resumo.map((t, i) => `<button class="resumo-nav ${i === atual ? "ativo" : ""}" onclick="irResumo(${i})">${i + 1}. ${t.titulo}</button>`).join("")}
+      </div>
+      <button class="botao mostrar" onclick="${ehUltimo ? "telaInicial()" : "proximoResumo()"}">${ehUltimo ? "Concluir ✓" : "Próximo tópico →"}</button>
+    `;
+  }
+
+  function proximoResumo() {
+    if (atual < resumo.length - 1) { atual++; mostrarResumo(); }
+  }
+  function irResumo(i) { atual = i; mostrarResumo(); }
+
+  document.addEventListener("keydown", (e) => {
+    if (!iniciado) {
+      const map = { "1": "facil", "2": "medio", "3": "dificil", "4": "codigo", "5": "resumo" };
+      if (map[e.key]) iniciar(map[e.key]);
+      return;
+    }
+    const tipo = modos[modoAtual].tipo;
+    if (tipo === "resumo") {
+      if (e.key === "ArrowRight") proximoResumo();
+      else if (e.key === "ArrowLeft") voltarQuestao();
+      return;
+    }
+    if (!respondida && ["1","2","3","4"].includes(e.key)) {
+      const pos = parseInt(e.key) - 1;
+      if (pos < ordemAtual.length) responder(ordemAtual[pos]);
+    } else if (respondida && e.key === "Enter") {
+      proxima();
+    } else if (e.key === "ArrowLeft") {
+      voltarQuestao();
+    }
+  });
+
+  telaInicial();
+</script>
+</body>
+</html>
